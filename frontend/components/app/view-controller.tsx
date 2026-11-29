@@ -12,6 +12,7 @@ import type { AppConfig } from '@/app-config';
 import { ReviewView } from '@/components/app/review-view';
 import { SessionView } from '@/components/app/session-view';
 import { WelcomeView } from '@/components/app/welcome-view';
+import { CameraAnalyzer } from '@/lib/camera-analyzer';
 import { InterviewRecorder, canRecord } from '@/lib/interview-recorder';
 import { type TranscriptLine, saveRecord } from '@/lib/practice-store';
 import type { InterviewSettings } from '@/lib/scenarios';
@@ -84,6 +85,7 @@ export function ViewController({ appConfig, settings, onBeginInterview }: ViewCo
   const messagesRef = useRef<ReceivedMessage[]>([]);
   const firstSeenRef = useRef(new Map<string, number>());
   const meterRef = useRef<SpeechMeter | null>(null);
+  const cameraRef = useRef<CameraAnalyzer | null>(null);
   const startedAtRef = useRef(0);
   const recorderRef = useRef<InterviewRecorder | null>(null);
   const settingsRef = useRef(settings);
@@ -120,6 +122,10 @@ export function ViewController({ appConfig, settings, onBeginInterview }: ViewCo
         const meter = new SpeechMeter(room);
         meter.start();
         meterRef.current = meter;
+        // Idles while the camera is off; analyses one frame a second when on.
+        const camera = new CameraAnalyzer(room);
+        camera.start();
+        cameraRef.current = camera;
       } catch (error) {
         console.error(error);
       }
@@ -149,6 +155,8 @@ export function ViewController({ appConfig, settings, onBeginInterview }: ViewCo
       const firstSeen = firstSeenRef.current;
       const stats = meterRef.current?.stop();
       meterRef.current = null;
+      const camera = cameraRef.current?.stop();
+      cameraRef.current = null;
       setSaving(true);
 
       void (async () => {
@@ -169,6 +177,7 @@ export function ViewController({ appConfig, settings, onBeginInterview }: ViewCo
             durationSec: Math.round((Date.now() - startedAt) / 1000),
             transcript,
             stats,
+            camera,
             ...(video ? { video: video.blob, videoType: video.type } : {}),
           });
           setReviewId(id);

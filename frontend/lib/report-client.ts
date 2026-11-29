@@ -22,5 +22,5 @@ export async function requestReport(record: PracticeRecord): Promise<InterviewRe
   if (!res.ok) throw new Error((await res.text()) || `評分失敗（${res.status}）`);
   const { model, report } = (await res.json()) as { model: string; report: ModelReport };
   const metrics = measureDelivery(myLines(record), record.stats);
-  return buildReport(record.scenario, report, metrics, model);
+  return buildReport(record.scenario, report, metrics, model, record.camera);
 }

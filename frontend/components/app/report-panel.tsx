@@ -199,7 +199,41 @@ export function ReportPanel({ state, onGenerate }: { state: ReportState; onGener
             {m.fillerCount} 次（每百字 {m.fillersPer100}）
           </b>
         </span>
+        {r.camera && (
+          <>
+            <span>
+              臉朝向鏡頭
+              <b className="text-foreground block text-sm">
+                {Math.round(r.camera.facingRatio * 100)}% 的時間
+              </b>
+            </span>
+            <span>
+              臉在畫面中
+              <b className="text-foreground block text-sm">
+                {Math.round(r.camera.faceRatio * 100)}% 的時間
+              </b>
+            </span>
+            <span>
+              畫面亮度
+              <b className="text-foreground block text-sm">{r.camera.brightness}／255</b>
+            </span>
+            <span>
+              攝影機分析
+              <b className="text-foreground block text-sm">{r.camera.cameraSec} 秒</b>
+            </span>
+          </>
+        )}
       </div>
+      {!r.camera && (
+        <p className="text-muted-foreground -mt-2 text-xs">
+          這次沒有開攝影機（或開啟時間太短），所以「鏡頭表現」不列入計分。
+        </p>
+      )}
+      {r.camera && (
+        <p className="text-muted-foreground -mt-2 text-xs">
+          鏡頭表現是在你的瀏覽器裡分析畫面算出來的，畫面不會上傳，也不評論長相或服裝。
+        </p>
+      )}
 
       <p className="text-foreground text-sm leading-6">{r.overallComment}</p>
     </section>

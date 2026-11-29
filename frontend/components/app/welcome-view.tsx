@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ProgressChart } from '@/components/app/progress-chart';
 import { Button } from '@/components/ui/button';
 import { canRecord } from '@/lib/interview-recorder';
 import {
@@ -9,6 +10,7 @@ import {
   formatDateTime,
   formatDuration,
   listRecords,
+  scoresToCsv,
 } from '@/lib/practice-store';
 import {
   FIELD_MAX_LENGTH,
@@ -199,9 +201,35 @@ export const WelcomeView = ({
           按下開始後，瀏覽器會詢問是否允許使用麥克風{camera ? '和攝影機' : ''}，請選擇允許。
         </p>
 
+        {/* Progress over time */}
+        <ProgressChart records={records} />
+
         {/* Past records */}
         <section className="flex flex-col gap-2">
-          <h2 className="text-foreground text-sm font-semibold">我的練習紀錄（只存在這台裝置）</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-foreground text-sm font-semibold">
+              我的練習紀錄（只存在這台裝置）
+            </h2>
+            {records.some((r) => r.total !== undefined) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  const csv = scoresToCsv(records, (k) => getScenario(k).title);
+                  const url = URL.createObjectURL(
+                    new Blob([csv], { type: 'text/csv;charset=utf-8' })
+                  );
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = '面試練習成績.csv';
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(url), 1000);
+                }}
+              >
+                匯出成績（CSV）
+              </Button>
+            )}
+          </div>
           {records.length === 0 ? (
             <p className="text-muted-foreground text-sm">還沒有練習紀錄。</p>
           ) : (

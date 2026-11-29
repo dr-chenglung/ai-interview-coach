@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# MediaPipe files, copied/downloaded by scripts/setup-mediapipe.mjs
+/public/mediapipe/

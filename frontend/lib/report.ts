@@ -6,8 +6,10 @@
  * be measured (speaking speed, filler words, length of the self-introduction)
  * are scored here by fixed rules, so they are the same every time.
  *
- * The camera items (plan section 5.3 D) come later, with the camera analysis.
+ * The camera items (plan section 5.3 D) are scored from the browser's camera
+ * analysis (lib/camera-analyzer.ts); without the camera they drop out.
  */
+import type { CameraStats } from '@/lib/camera-analyzer';
 import type { ScenarioKey } from '@/lib/scenarios';
 
 export interface RubricItem {
@@ -16,7 +18,7 @@ export interface RubricItem {
   /** What 1, 3 and 5 points look like (sent to the model). */
   anchors: [string, string, string];
   /** Scored by rules in this file instead of by the model. */
-  auto?: 'speechRate' | 'fillers' | 'introLength';
+  auto?: 'speechRate' | 'fillers' | 'introLength' | 'gaze' | 'posture' | 'environment';
 }
 
 export interface RubricCategory {
@@ -43,6 +45,38 @@ const FILLERS: RubricItem = {
   anchors: ['「嗯」「那個」「就是」非常頻繁', '偶爾出現贅字', '很少贅字'],
   auto: 'fillers',
 };
+
+function cameraCategory(weight: number): RubricCategory {
+  return {
+    key: 'camera',
+    name: '鏡頭表現',
+    weight,
+    items: [
+      {
+        key: 'gaze',
+        name: '視線與鏡頭',
+        anchors: ['大部分時間沒有朝向鏡頭', '大約一半時間朝向鏡頭', '回答時大多朝向鏡頭'],
+        auto: 'gaze',
+      },
+      {
+        key: 'posture',
+        name: '坐姿與穩定',
+        anchors: ['常離開畫面或一直晃動', '大致穩定，偶爾離開畫面', '穩定在畫面中'],
+        auto: 'posture',
+      },
+      {
+        key: 'environment',
+        name: '視訊環境',
+        anchors: [
+          '太暗或太亮、臉沒有在畫面中',
+          '看得清楚，但構圖或光線可以更好',
+          '光線清楚、臉在畫面中央',
+        ],
+        auto: 'environment',
+      },
+    ],
+  };
+}
 
 export const RUBRICS: Record<ScenarioKey, RubricCategory[]> = {
   admission: [
@@ -100,6 +134,7 @@ export const RUBRICS: Record<ScenarioKey, RubricCategory[]> = {
       ],
     },
     { key: 'delivery', name: '表達方式', weight: 20, items: [CLARITY, SPEECH_RATE, FILLERS] },
+    cameraCategory(10),
   ],
   job: [
     {
@@ -177,6 +212,7 @@ export const RUBRICS: Record<ScenarioKey, RubricCategory[]> = {
         },
       ],
     },
+    cameraCategory(15),
   ],
 };
 
@@ -235,10 +271,62 @@ function band(value: number, fives: [number, number], steps: [number, number][])
 }
 
 /** Rule-based scores (1-5) for the measured items, or null if not measurable. */
+/** At least this much camera time is needed to score the camera items. */
+const MIN_CAMERA_SAMPLES = 20;
+
+function cameraScore(
+  kind: 'gaze' | 'posture' | 'environment',
+  c: CameraStats | undefined
+): { score: number; evidence: string } | null {
+  if (!c || c.samples < MIN_CAMERA_SAMPLES) return null;
+  const pct = (r: number) => Math.round(r * 100);
+  if (kind === 'gaze') {
+    const r = c.facingRatio;
+    const score = r >= 0.8 ? 5 : r >= 0.65 ? 4 : r >= 0.5 ? 3 : r >= 0.3 ? 2 : 1;
+    return {
+      score,
+      evidence: `開攝影機的 ${c.cameraSec} 秒中，大約 ${pct(r)}% 的時間臉朝向鏡頭。`,
+    };
+  }
+  if (kind === 'posture') {
+    const r = c.faceRatio;
+    let score = r >= 0.95 ? 5 : r >= 0.85 ? 4 : r >= 0.7 ? 3 : r >= 0.5 ? 2 : 1;
+    const shaky = c.movement > 0.04;
+    if (shaky) score = Math.max(1, score - 1);
+    return {
+      score,
+      evidence: `大約 ${pct(r)}% 的時間臉在畫面中${shaky ? '，頭部移動比較多' : '，頭部大致穩定'}。`,
+    };
+  }
+  const b = c.brightness;
+  let score = 5;
+  const notes: string[] = [];
+  if (b < 70 || b > 210) {
+    score -= 1;
+    notes.push(b < 70 ? '畫面偏暗' : '畫面偏亮');
+  }
+  if (b < 50 || b > 230) score -= 1;
+  if (c.framedRatio < 0.7) {
+    score -= 1;
+    notes.push('臉常不在畫面中央，或離鏡頭太近、太遠');
+  }
+  if (c.framedRatio < 0.4) score -= 1;
+  return {
+    score: Math.max(1, score),
+    evidence: notes.length
+      ? `${notes.join('；')}（亮度 ${b}／255，構圖合適的時間約 ${pct(c.framedRatio)}%）。`
+      : `光線和構圖都合適（亮度 ${b}／255，構圖合適的時間約 ${pct(c.framedRatio)}%）。`,
+  };
+}
+
 export function autoScore(
   kind: NonNullable<RubricItem['auto']>,
-  m: DeliveryMetrics
+  m: DeliveryMetrics,
+  camera?: CameraStats
 ): { score: number; evidence: string } | null {
+  if (kind === 'gaze' || kind === 'posture' || kind === 'environment') {
+    return cameraScore(kind, camera);
+  }
   if (kind === 'speechRate') {
     if (m.charsPerMinute === null) return null;
     const score = band(
@@ -321,6 +409,7 @@ export interface InterviewReport extends Omit<ModelReport, 'items'> {
   level: string;
   categories: CategoryResult[];
   metrics: DeliveryMetrics;
+  camera?: CameraStats;
 }
 
 export function levelOf(total: number): string {
@@ -335,15 +424,16 @@ export function buildReport(
   scenario: ScenarioKey,
   model: ModelReport,
   metrics: DeliveryMetrics,
-  modelName: string
+  modelName: string,
+  camera?: CameraStats
 ): InterviewReport {
   const byKey = new Map(model.items.map((i) => [i.key, i]));
   const categories: CategoryResult[] = [];
   for (const cat of RUBRICS[scenario]) {
     const items: CategoryResult['items'] = [];
     for (const item of cat.items) {
-      const auto = item.auto ? autoScore(item.auto, metrics) : null;
-      const fromModel = byKey.get(item.key);
+      const auto = item.auto ? autoScore(item.auto, metrics, camera) : null;
+      const fromModel = item.auto ? undefined : byKey.get(item.key);
       const result =
         auto ?? (fromModel ? { score: fromModel.score, evidence: fromModel.evidence } : null);
       if (!result) continue;
@@ -382,6 +472,7 @@ export function buildReport(
     level: levelOf(total),
     categories,
     metrics,
+    camera,
   };
 }
 

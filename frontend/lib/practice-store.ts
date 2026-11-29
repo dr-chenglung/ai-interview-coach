@@ -2,6 +2,7 @@
  * Practice records kept ONLY in this browser (IndexedDB). Nothing here is sent
  * to a server: the person can replay, download and delete their own records.
  */
+import type { CameraStats } from '@/lib/camera-analyzer';
 import type { InterviewReport } from '@/lib/report';
 import type { ScenarioKey } from '@/lib/scenarios';
 
@@ -22,6 +23,8 @@ export interface PracticeRecord {
   transcript: TranscriptLine[];
   /** How long the person spoke, measured by the agent (seconds). */
   stats?: { userSpeakingSec?: number; introSec?: number };
+  /** Totals of the in-browser camera analysis (no images are kept). */
+  camera?: CameraStats;
   /** The written report, once generated. */
   report?: InterviewReport;
   video?: Blob;
@@ -33,6 +36,8 @@ export type PracticeSummary = Omit<PracticeRecord, 'video' | 'transcript' | 'rep
   hasVideo: boolean;
   lines: number;
   total?: number;
+  level?: string;
+  categories?: { name: string; percent: number }[];
 };
 
 const DB_NAME = 'interview-coach';
@@ -87,6 +92,8 @@ export async function listRecords(): Promise<PracticeSummary[]> {
       hasVideo: !!video,
       lines: transcript.length,
       total: report?.total,
+      level: report?.level,
+      categories: report?.categories.map((c) => ({ name: c.name, percent: c.percent })),
     }))
     .sort((a, b) => b.createdAt - a.createdAt);
 }
@@ -126,4 +133,34 @@ export function transcriptToText(record: PracticeRecord, scenarioTitle: string):
     (l) => `[${formatDuration(l.at)}] ${l.role === 'me' ? '我' : '面試官'}：${l.text}`
   );
   return [...head, ...body].join('\n');
+}
+
+/**
+ * Scores of all records as CSV (opens in Excel), for the person's own records
+ * or for comparing AI scores with a teacher's scores.
+ */
+export function scoresToCsv(
+  records: PracticeSummary[],
+  titleOf: (key: ScenarioKey) => string
+): string {
+  const names = Array.from(new Set(records.flatMap((r) => r.categories?.map((c) => c.name) ?? [])));
+  const esc = (v: string | number | undefined) => {
+    const t = v === undefined ? '' : String(v);
+    return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  const head = ['日期時間', '情境', '科系或職位', '長度（秒）', '總分', '等級', ...names];
+  const rows = records
+    .slice()
+    .sort((a, b) => a.createdAt - b.createdAt)
+    .map((r) => [
+      new Date(r.createdAt).toLocaleString('zh-TW'),
+      titleOf(r.scenario),
+      r.field,
+      r.durationSec,
+      r.total,
+      r.level,
+      ...names.map((n) => r.categories?.find((c) => c.name === n)?.percent),
+    ]);
+  // BOM so Excel reads the Chinese text as UTF-8.
+  return '﻿' + [head, ...rows].map((row) => row.map(esc).join(',')).join('\r\n');
 }
