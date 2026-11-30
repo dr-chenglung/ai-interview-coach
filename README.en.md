@@ -13,6 +13,14 @@ The app speaks Traditional Chinese (Taiwan). There are two scenarios now:
 | Admission oral exam (入學口試) | A professor on the exam panel | 3 or 5 minutes | About one minute of self-introduction, then two or three general questions (not about any one school) |
 | Job interview (求職面試) | Manager Shen (an HR manager) | 10, 15 or 20 minutes | Self-introduction, questions about experience, behaviour and situations, and at the end you can ask a question |
 
+## Demo video
+
+<p align="center">
+  <a href="https://youtu.be/5sLs4_xVqns"><img src="https://img.youtube.com/vi/5sLs4_xVqns/hqdefault.jpg" alt="AI Interview Coach demo video" width="560"></a>
+</p>
+
+The video is about 6 minutes long ([YouTube](https://youtu.be/5sLs4_xVqns), or [docs/videos/ai-interview-coach-demo.mp4](docs/videos/ai-interview-coach-demo.mp4)). The first part shows a full 3-minute admission oral exam (Computer Science): the opening, the self-introduction, follow-up questions, the coach's feedback, the written report, the replay and the progress chart. The student's voice is synthesized. The second part uses animation and English narration (with subtitles) to explain the system parts, how one interview runs, how the report is scored, the camera check, and where the data is kept.
+
 ## Main features
 
 | Feature | What it does |
@@ -193,6 +201,7 @@ cd frontend && pnpm dev              # web app
 | `frontend/lib/interview-recorder.ts` | Records in the browser (camera plus both voices) |
 | `frontend/lib/practice-store.ts` | Saves practice records (IndexedDB) and exports scores |
 | `frontend/lib/transcript-text.ts` | Cleans the transcript: removes extra spaces and converts to Taiwan Traditional Chinese |
+| `docs/videos/ai-interview-coach-demo.mp4` | Demo video (the same as on YouTube) |
 | `docs/面試教練系統規劃書.md` | Plan (Chinese): rubric, design notes, how to compare AI scores with human scores |
 
 ## Known limits

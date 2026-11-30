@@ -13,6 +13,14 @@ AI 面試教練讓使用者用說的，和 AI 面試官進行一場模擬面試�
 | 入學口試 | 口試委員 | 3 或 5 分鐘 | 自我介紹約一分鐘，再回答兩到三個一般性問題（不針對特定學校） |
 | 求職面試 | 沈經理（HR 主管） | 10、15 或 20 分鐘 | 自我介紹、經歷題、行為題、情境題，最後可以反問 |
 
+## 示範影片
+
+<p align="center">
+  <a href="https://youtu.be/5sLs4_xVqns"><img src="https://img.youtube.com/vi/5sLs4_xVqns/hqdefault.jpg" alt="AI 面試教練示範影片" width="560"></a>
+</p>
+
+影片約 6 分鐘（[YouTube](https://youtu.be/5sLs4_xVqns)，或直接看 [docs/videos/ai-interview-coach-demo.mp4](docs/videos/ai-interview-coach-demo.mp4)）。前半段是一場完整的 3 分鐘入學口試（資訊工程）：開場、自我介紹、追問、教練總評、評分報告、錄影回放和練習歷程；考生的聲音是語音合成的。後半段用動畫和英文旁白（附字幕）說明系統架構、一場面試的流程、評分方式、鏡頭表現和資料存放。
+
 ## 主要功能
 
 | 功能 | 說明 |
@@ -193,6 +201,7 @@ cd frontend && pnpm dev              # 網頁
 | `frontend/lib/interview-recorder.ts` | 瀏覽器端錄影（攝影機畫面加上雙方的聲音） |
 | `frontend/lib/practice-store.ts` | 練習紀錄的儲存（IndexedDB）和成績匯出 |
 | `frontend/lib/transcript-text.ts` | 逐字稿整理：去掉多餘空格、轉成台灣繁體中文 |
+| `docs/videos/ai-interview-coach-demo.mp4` | 示範影片（和 YouTube 上的相同） |
 | `docs/面試教練系統規劃書.md` | 規劃書：評分標準、設計考量、AI 與真人評分的比對方法 |
 
 ## 已知的限制
