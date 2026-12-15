@@ -215,7 +215,8 @@ cd frontend && pnpm dev              # 網頁
 
 ## 致謝與授權
 
-- 本專案改寫自 LiveKit 官方範例 [gemini-live-quickstart](https://github.com/livekit-examples/gemini-live-quickstart)，依照 Apache License 2.0 使用，授權條款見 [LICENSE](LICENSE)。
+- 本專案以 MIT 授權釋出，詳見 [LICENSE](LICENSE)。
+- 本專案改寫自 LiveKit 官方範例 [gemini-live-quickstart](https://github.com/livekit-examples/gemini-live-quickstart)，原範例同樣採用 MIT 授權，原始授權條款見 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。
 - 即時語音面試使用 [Google Gemini Live API](https://ai.google.dev/gemini-api/docs/live)，即時影音傳輸使用 [LiveKit](https://livekit.io)。
 - 鏡頭分析使用 [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker)。
 - 逐字稿的簡繁轉換使用 [opencc-js](https://github.com/nk2028/opencc-js)。

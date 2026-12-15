@@ -215,7 +215,8 @@ cd frontend && pnpm dev              # web app
 
 ## Credits and license
 
-- This project is based on the LiveKit example [gemini-live-quickstart](https://github.com/livekit-examples/gemini-live-quickstart) and is used under the Apache License 2.0. See [LICENSE](LICENSE).
+- This project is released under the MIT License. See [LICENSE](LICENSE).
+- This project is based on the LiveKit example [gemini-live-quickstart](https://github.com/livekit-examples/gemini-live-quickstart), which also uses the MIT License. The original license is in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 - The live voice interview uses the [Google Gemini Live API](https://ai.google.dev/gemini-api/docs/live), and the live audio and video use [LiveKit](https://livekit.io).
 - The camera check uses [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker).
 - Simplified-to-Traditional conversion of the transcript uses [opencc-js](https://github.com/nk2028/opencc-js).
